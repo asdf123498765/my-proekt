@@ -635,6 +635,7 @@ async function createRoom() {
         const players = Object.values(state).flat();
         if (players.length === 2 && myRole === "w") {
             termPrint("[ONLINE] Opponent joined. Game started.", "ok");
+            openChess();   // ← открываем доску, когда второй игрок подключился
         }
     });
 
@@ -646,7 +647,8 @@ async function createRoom() {
             isOnline = true;
             termPrint(`[ONLINE] Room created: ${roomId}`, "accent");
             termPrint(`[ONLINE] Share this code with your friend.`, "dim");
-            openChess();
+            termPrint(`[ONLINE] Waiting for opponent...`, "dim");
+            // ← НЕ вызываем openChess() здесь
         }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             termPrint(`[ONLINE] Connection failed: ${status}`, "err");
