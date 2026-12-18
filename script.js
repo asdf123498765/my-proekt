@@ -625,6 +625,7 @@ async function initSupabase() {
 }
 
 // Создать комнату (создатель играет белыми)
+// Создать комнату (создатель играет белыми)
 async function createRoom() {
     await initSupabase();
     const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -658,18 +659,6 @@ async function createRoom() {
     });
 }
 
-    await onlineChannel.subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-            await onlineChannel.track({ role: "w", joined_at: Date.now() });
-            myRole = "w";
-            isOnline = true;
-            termPrint(`[ONLINE] Room created: ${roomId}`, "accent");
-            termPrint(`[ONLINE] Share this code with your friend.`, "dim");
-            openChess();
-        }
-    });
-}
-
 // Присоединиться к комнате (присоединившийся играет чёрными)
 async function joinRoom(roomId) {
     await initSupabase();
@@ -688,18 +677,18 @@ async function joinRoom(roomId) {
         }
     });
 
-await onlineChannel.subscribe(async (status, err) => {
-    console.log("[ONLINE] subscribe status:", status, "err:", err);
-    if (status === "SUBSCRIBED") {
-        await onlineChannel.track({ role: "b", joined_at: Date.now() });
-        myRole = "b";
-        isOnline = true;
-        openChess();
-    }
-    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        termPrint(`[ONLINE] Connection failed: ${status}`, "err");
-    }
-});
+    await onlineChannel.subscribe(async (status, err) => {
+        console.log("[ONLINE] subscribe status:", status, "err:", err);
+        if (status === "SUBSCRIBED") {
+            await onlineChannel.track({ role: "b", joined_at: Date.now() });
+            myRole = "b";
+            isOnline = true;
+            openChess();
+        }
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            termPrint(`[ONLINE] Connection failed: ${status}`, "err");
+        }
+    });
 }
 
 // Отправить ход
