@@ -621,8 +621,11 @@ async function initSupabase() {
 
 // Создать комнату (создатель играет белыми)
 // Создать комнату (создатель играет белыми)
+let chessOpened = false;
+
 async function createRoom() {
     await initSupabase();
+    chessOpened = false;
     const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
     onlineChannel = supabaseClient.channel(`chess:${roomId}`);
 
@@ -633,9 +636,11 @@ async function createRoom() {
     onlineChannel.on("presence", { event: "sync" }, () => {
         const state = onlineChannel.presenceState();
         const players = Object.values(state).flat();
-        if (players.length === 2 && myRole === "w") {
+        const hasOpponent = players.some(p => p.role === "b");
+        if (hasOpponent && myRole === "w" && !chessOpened) {
+            chessOpened = true;
             termPrint("[ONLINE] Opponent joined. Game started.", "ok");
-            openChess();   // ← открываем доску, когда второй игрок подключился
+            openChess();
         }
     });
 
@@ -648,7 +653,6 @@ async function createRoom() {
             termPrint(`[ONLINE] Room created: ${roomId}`, "accent");
             termPrint(`[ONLINE] Share this code with your friend.`, "dim");
             termPrint(`[ONLINE] Waiting for opponent...`, "dim");
-            // ← НЕ вызываем openChess() здесь
         }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             termPrint(`[ONLINE] Connection failed: ${status}`, "err");
@@ -659,6 +663,7 @@ async function createRoom() {
 // Присоединиться к комнате (присоединившийся играет чёрными)
 async function joinRoom(roomId) {
     await initSupabase();
+    chessOpened = false;
     onlineChannel = supabaseClient.channel(`chess:${roomId}`);
 
     onlineChannel.on("broadcast", { event: "move" }, (payload) => {
@@ -668,9 +673,11 @@ async function joinRoom(roomId) {
     onlineChannel.on("presence", { event: "sync" }, () => {
         const state = onlineChannel.presenceState();
         const players = Object.values(state).flat();
-        const hasWhite = players.some(p => p.role === "w");
-        if (hasWhite && myRole === "b") {
+        const hasOpponent = players.some(p => p.role === "w");
+        if (hasOpponent && myRole === "b" && !chessOpened) {
+            chessOpened = true;
             termPrint("[ONLINE] Connected to room. You are BLACK.", "ok");
+            openChess();
         }
     });
 
@@ -680,7 +687,7 @@ async function joinRoom(roomId) {
             await onlineChannel.track({ role: "b", joined_at: Date.now() });
             myRole = "b";
             isOnline = true;
-            openChess();
+            termPrint("[ONLINE] Joining room...", "dim");
         }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             termPrint(`[ONLINE] Connection failed: ${status}`, "err");
