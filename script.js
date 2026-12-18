@@ -449,7 +449,7 @@ document.addEventListener("DOMContentLoaded", () => {
         render();
     }
 
-    function makeMove(move) {
+    function makeMove(move, fromNetwork = false) {
         const nb = applyMove(move);
         // обновляем castling
         const p = move.piece;
@@ -600,12 +600,7 @@ join: async (args) => {
         termPrint("TYPE 'help' FOR COMMANDS.", "dim");
         termInput.focus();
     };
-})();
-
-// ============================================================
-//  ОНЛАЙН-РЕЖИМ (Supabase Realtime)
-// ============================================================
-const SUPABASE_URL = "https://upytdvspeiluxjlzvqly.supabase.co";
+    const SUPABASE_URL = "https://upytdvspeiluxjlzvqly.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YuszI6fhB9dZFMJp4XYz-g_OqtCZW8X";
 
 let supabaseClient = null;
@@ -723,3 +718,9 @@ function receiveMove(data) {
         makeMove(move, true); // true = не отправлять обратно
     }
 }
+
+})();
+
+// ============================================================
+//  ОНЛАЙН-РЕЖИМ (Supabase Realtime)
+// ============================================================
