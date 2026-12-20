@@ -9,6 +9,18 @@
 <body>
 
         <div class="preloader" id="preloader">
+
+<div class="preloader-progress"></div>
+<div class="preloader-counter">00</div>
+<button class="preloader-sound" aria-label="Toggle sound" aria-pressed="false">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+    <line class="sound-wave" x1="15" y1="9" x2="19" y2="13"/>
+    <line class="sound-wave" x1="19" y1="9" x2="15" y2="13"/>
+  </svg>
+</button>
+
+
         <div class="logo">
             <div class="bars">
                 <div class="element element1"></div>
@@ -96,7 +108,7 @@
        <div class="terminal" id="terminal">
         <div class="terminal-output" id="term-output"></div>
         <div class="terminal-input-line">
-            <span class="prompt">&gt;</span>
+            <span class="prompt"></span>
             <input id="term-input" autocomplete="off" spellcheck="false">
         </div>
     </div>
