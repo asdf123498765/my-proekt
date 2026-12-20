@@ -3,6 +3,122 @@ document.addEventListener("DOMContentLoaded", () => {
     const preloader = document.getElementById("preloader");
 
     // FIX: null-check — если прелоадера нет, не падаем
+
+    // === 4.3 Счётчик загрузки ===
+const counterEl = preloader.querySelector(".preloader-counter");
+if (counterEl) {
+    let n = 0;
+    const counterInterval = setInterval(() => {
+        if (!counterEl.isConnected) { clearInterval(counterInterval); return; }
+        n = Math.min(100, n + Math.ceil(Math.random() * 4));
+        counterEl.textContent = String(n).padStart(2, "0");
+        if (n >= 100) clearInterval(counterInterval);
+    }, 40);
+}
+
+// === 4.4 Звук ===
+const soundBtn = preloader.querySelector(".preloader-sound");
+let soundEnabled = false;
+try { soundEnabled = localStorage.getItem("monolith_sound") === "1"; } catch (e) { /* ignore */ }
+
+// AudioContext создаём при первом клике (браузеры блокируют автоплей)
+let audioCtx = null;
+document.addEventListener("click", () => {
+    if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ignore */ }
+    }
+}, { once: true });
+
+if (soundBtn) {
+    soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+    soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+        try { localStorage.setItem("monolith_sound", soundEnabled ? "1" : "0"); } catch (e) { /* ignore */ }
+    });
+}
+
+// Функция звука — вызывается при завершении прелоадера
+function playPreloaderSound() {
+    if (!soundEnabled || !audioCtx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    } catch (e) { /* ignore */ }
+}
+
+function playSuccessSound() {
+    if (!soundEnabled || !audioCtx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+        const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+        notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
+            gain.gain.setValueAtTime(0.06, audioCtx.currentTime + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + i * 0.08);
+            osc.stop(audioCtx.currentTime + i * 0.08 + 0.25);
+        });
+    } catch (e) { /* ignore */ }
+}
+
+function playMoveSound() {
+    if (!soundEnabled || !audioCtx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.06);
+    } catch (e) { /* ignore */ }
+}
+
+function playMateSound() {
+    if (!soundEnabled || !audioCtx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+        const notes = [392, 523.25, 659.25, 783.99]; // G4, C5, E5, G5
+        notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.1);
+            gain.gain.setValueAtTime(0.07, audioCtx.currentTime + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.1 + 0.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + i * 0.1);
+            osc.stop(audioCtx.currentTime + i * 0.1 + 0.4);
+        });
+    } catch (e) { /* ignore */ }
+}
+
+// Экспорт — чтобы initChess мог вызывать
+window.playMoveSound = playMoveSound;
+window.playSuccessSound = playSuccessSound;
+window.playMateSound = playMateSound;
+
     if (preloader) {
         const logo = preloader.querySelector(".logo");
         const els = preloader.querySelectorAll(".element");
@@ -24,15 +140,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 400);
 
         // Исчезновение прелоадера
-        setTimeout(() => {
-            preloader.classList.add("hide");
+setTimeout(() => {
+    playPreloaderSound();                    // ← звук при завершении прелоадера
+    preloader.classList.add("hide");
 
-            setTimeout(() => {
-                preloader.remove();
-                // --- ЗАПУСКАЕМ ОСТАЛЬНУЮ АНИМАЦИЮ САЙТА ---
-                startSiteAnimations();
-            }, 800);
-        }, 2000);
+    setTimeout(() => {
+        preloader.remove();
+        startSiteAnimations();
+    }, 800);
+}, 2000);
     } else {
         // Если прелоадера нет — сразу запускаем анимации
         startSiteAnimations();
@@ -131,6 +247,8 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             loginBtn.style.backgroundColor = "white";
             loginBtn.style.color = "#ff6600";
+
+             playSuccessSound();
 
             // Получаем элементы для анимации выхода
             const rightPanel = document.getElementById("right-panel");
@@ -511,14 +629,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const inCheck = isInCheck(turn);
         if (!hasAnyLegal(turn)) {
-            if (inCheck) {
-                const winner = turn === "w" ? "BLACK" : "WHITE";
-                if (statusEl) statusEl.textContent = `CHECKMATE — ${winner} WINS`;
-                termPrint(`[CHESS] CHECKMATE. ${winner} WINS.`, "ok");
-            } else {
-                if (statusEl) statusEl.textContent = "STALEMATE — DRAW";
-                termPrint("[CHESS] STALEMATE. DRAW.", "dim");
-            }
+if (inCheck) {
+    const winner = turn === "w" ? "BLACK" : "WHITE";
+    if (statusEl) statusEl.textContent = `CHECKMATE — ${winner} WINS`;
+    termPrint(`[CHESS] CHECKMATE. ${winner} WINS.`, "ok glow", true);
+    window.playSuccessSound?.();
+} else {
+    if (statusEl) statusEl.textContent = "STALEMATE — DRAW";
+    termPrint("[CHESS] STALEMATE. DRAW.", "dim", true);
+}
         } else {
             if (statusEl) statusEl.textContent = inCheck ? "CHECK!" : "SELECT PIECE";
             if (inCheck) termPrint("[CHESS] CHECK!", "err");
@@ -529,6 +648,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!fromNetwork && isOnline) {
             sendMove(move);
         }
+
+            if (!fromNetwork) {
+        window.playMoveSound?.();
+    }
+
+    if (!fromNetwork && isOnline) {
+        sendMove(move);
+    }
     }
 
     function undo() {
@@ -552,14 +679,53 @@ document.addEventListener("DOMContentLoaded", () => {
     const terminal = document.getElementById("terminal");
     const chessLayer = document.getElementById("chess-layer");
 
-    function termPrint(text, cls = "") {
-        if (!termOutput) return;
+// === Typewriter: очередь + reduced-motion + isConnected ===
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let typewriterQueue = Promise.resolve();
+
+function termPrint(text, cls = "", typewriter = false) {
+    if (!termOutput) return;
+
+    // Отключаем typewriter для reduced-motion
+    if (prefersReducedMotion) typewriter = false;
+
+    // Мгновенный вывод
+    if (!typewriter) {
         const div = document.createElement("div");
         div.className = "line " + cls;
         div.textContent = text;
         termOutput.appendChild(div);
         termOutput.scrollTop = termOutput.scrollHeight;
+        return;
     }
+
+    // Typewriter — через очередь, чтобы строки не печатались параллельно
+    typewriterQueue = typewriterQueue.then(() => {
+        return new Promise(resolve => {
+            const div = document.createElement("div");
+            div.className = "line " + cls;
+            termOutput.appendChild(div);
+
+            let i = 0;
+            const speed = 30; // ms на символ
+
+            const tick = () => {
+                // Если элемент удалён (например, clear) — стоп
+                if (!div.isConnected) { resolve(); return; }
+
+                div.textContent = text.slice(0, ++i);
+                termOutput.scrollTop = termOutput.scrollHeight;
+
+                if (i < text.length) {
+                    setTimeout(tick, speed);
+                } else {
+                    resolve();
+                }
+            };
+            tick();
+        });
+    });
+}
 
     function openChess() {
         reset();
@@ -649,12 +815,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const hasOpponent = players.some(p => p.role === opponentRole);
         if (hasOpponent && myRole && !chessOpened) {
             chessOpened = true;
-            termPrint(
-                myRole === "w"
-                    ? "[ONLINE] Opponent joined. Game started."
-                    : "[ONLINE] Connected to room. You are BLACK.",
-                "ok"
-            );
+termPrint(
+    myRole === "w"
+        ? "[ONLINE] Opponent joined. Game started."
+        : "[ONLINE] Connected to room. You are BLACK.",
+    "ok glow",
+    true
+);
             openChess();
         }
     }
@@ -678,9 +845,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 await onlineChannel.track({ role: "w", joined_at: Date.now() });
                 myRole = "w";
                 isOnline = true;
-                termPrint(`[ONLINE] Room created: ${roomId}`, "accent");
-                termPrint(`[ONLINE] Share this code with your friend.`, "dim");
-                termPrint(`[ONLINE] Waiting for opponent...`, "dim");
+                termPrint(`[ONLINE] Room created: ${roomId}`, "accent glow", true);
+                termPrint(`[ONLINE] Share this code with your friend.`, "dim", true);
+                termPrint(`[ONLINE] Waiting for opponent...`, "dim", true);
                 // сразу проверим presence — вдруг противник уже там
                 handlePresenceSync();
             }
@@ -708,7 +875,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 await onlineChannel.track({ role: "b", joined_at: Date.now() });
                 myRole = "b";
                 isOnline = true;
-                termPrint("[ONLINE] Joining room...", "dim");
+                termPrint("[ONLINE] Joining room...", "dim", true);
                 handlePresenceSync();
             }
             if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -739,11 +906,11 @@ document.addEventListener("DOMContentLoaded", () => {
             termPrint("  online  — справка по онлайн-режиму");
         },
         chess: () => {
-            termPrint("LOADING CHESS MODULE...", "dim");
+            termPrint("LOADING CHESS MODULE...", "dim" , true);
             setTimeout(() => {
-                termPrint("OK. WHITE STARTS.", "ok");
+                termPrint("OK. WHITE STARTS.", "ok" , true);
                 openChess();
-            }, 600);
+            }, 900);
         },
         whoami: () => {
             const name = localStorage.getItem("monolith_username") || "unknown";
@@ -792,14 +959,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ---------- интеграция с логином ----------
-    window.startTerminal = function () {
-        if (terminal) terminal.classList.add("show");
-        termPrint("MONOLITH OS v0.1.0", "accent");
-        termPrint(`CONNECTED TO NODE console_06`, "dim");
-        termPrint(`USER: ${localStorage.getItem("monolith_username") || "unknown"} — ACCESS GRANTED`, "ok");
-        termPrint("TYPE 'help' FOR COMMANDS.", "dim");
-        if (termInput) termInput.focus();
-    };
+window.startTerminal = function () {
+    if (terminal) terminal.classList.add("show");
+
+    // Печатаем по очереди — каждая строка ждёт предыдущую
+    termPrint("MONOLITH OS v0.1.0", "accent", true);
+    termPrint(`CONNECTED TO NODE console_06`, "dim", true);
+    termPrint(`USER: ${localStorage.getItem("monolith_username") || "unknown"} — ACCESS GRANTED`, "ok glow", true);
+    termPrint("TYPE 'help' FOR COMMANDS.", "dim", true);
+
+    if (termInput) termInput.focus();
+};
 
     // начальное состояние доски — на случай, если кто-то вызовет render() до openChess()
     reset();
